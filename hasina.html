@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>শেখ হাসিনা রানিং গেম</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #222;
+            font-family: sans-serif;
+            color: white;
+            flex-direction: column;
+        }
+        #gameCanvas {
+            border: 4px solid white;
+            background-color: #87CEEB;
+        }
+        .instructions {
+            margin-top: 10px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas" width="600" height="250"></canvas>
+    <div class="instructions">Spacebar চেপে লাফ দিন (Jump)</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // প্লেয়ার (শেখ হাসিনা ক্যারেক্টার)
+        let player = {
+            x: 50,
+            y: 170,
+            width: 40,
+            height: 50,
+            dy: 0,
+            gravity: 0.6,
+            jumpPower: -12,
+            isGrounded: false
+        };
+
+        // বাধা (Obstacle)
+        let obstacle = {
+            x: canvas.width,
+            y: 190,
+            width: 25,
+            height: 30,
+            speed: 5
+        };
+
+        let score = 0;
+        let gameOver = false;
+
+        // জাম্প কন্ট্রোল
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                if (player.isGrounded && !gameOver) {
+                    player.dy = player.jumpPower;
+                    player.isGrounded = false;
+                } else if (gameOver) {
+                    resetGame();
+                }
+            }
+        });
+
+        function resetGame() {
+            player.y = 170;
+            player.dy = 0;
+            obstacle.x = canvas.width;
+            score = 0;
+            obstacle.speed = 5;
+            gameOver = false;
+            update();
+        }
+
+        function update() {
+            if (gameOver) return;
+
+            // গ্র্যাভিটি এবং প্লেয়ার মুভমেন্ট
+            player.dy += player.gravity;
+            player.y += player.dy;
+
+            if (player.y + player.height >= 220) {
+                player.y = 220 - player.height;
+                player.dy = 0;
+                player.isGrounded = true;
+            }
+
+            // বাধা মুভমেন্ট
+            obstacle.x -= obstacle.speed;
+            if (obstacle.x + obstacle.width < 0) {
+                obstacle.x = canvas.width;
+                score += 10;
+                obstacle.speed += 0.2; // স্পিড বৃদ্ধি
+            }
+
+            // সংঘর্ষ (Collision Check)
+            if (
+                player.x < obstacle.x + obstacle.width &&
+                player.x + player.width > obstacle.x &&
+                player.y < obstacle.y + obstacle.height &&
+                player.y + player.height > obstacle.y
+            ) {
+                gameOver = true;
+            }
+
+            draw();
+
+            if (!gameOver) {
+                requestAnimationFrame(update);
+            } else {
+                ctx.fillStyle = 'red';
+                ctx.font = '26px Arial';
+                ctx.fillText('Game Over! Space টিপে আবার খেলুন', 80, 120);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // মাটি (Ground)
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, 220, canvas.width, 30);
+            ctx.fillStyle = '#00FF00';
+            ctx.fillRect(0, 220, canvas.width, 5);
+
+            // শেখ হাসিনা ক্যারেক্টার ড্র করা
+            ctx.font = '30px Arial';
+            ctx.fillText('👩‍💼', player.x - 5, player.y + 30);
+            ctx.fillStyle = '#000';
+            ctx.font = '10px Arial';
+            ctx.fillText('Hasina', player.x - 2, player.y + 45);
+
+            // বাধা
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+
+            // স্কোর
+            ctx.fillStyle = '#000';
+            ctx.font = '20px Arial';
+            ctx.fillText('Score: ' + score, 10, 30);
+        }
+
+        update();
+    </script>
+</body>
+</html>
